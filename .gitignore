@@ -1,0 +1,19 @@
+# Android / Gradle
+*.iml
+.gradle/
+.idea/
+build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# Server: personal files
+server/aliases.json
+server/plex_voice.log*
+__pycache__/
+*.pyc
