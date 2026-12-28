@@ -1,0 +1,4 @@
+<resources>
+    <!-- The settings, help and log screens. Newer phones use values-v29, which follows light/dark mode. -->
+    <style name="Screen" parent="@android:style/Theme.DeviceDefault.Light.DarkActionBar" />
+</resources>

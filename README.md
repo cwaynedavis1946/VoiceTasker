@@ -1,7 +1,8 @@
 # Voice Tasker
 
 Say a command and your phone acts on it. Voice Tasker is a tiny Android app with no screen of its
-own: tap it, speak, and it hands what you said to [Tasker](https://tasker.joaoapps.com/).
+own: tap it, speak, and it hands what you said to Tasker (https://tasker.joaoapps.com/). Press and hold the icon
+for its settings.
 
 It ships with a ready-made use: **voice control for Plexamp**. Say "play louise by bonnie raitt"
 and a small server on your own PC finds the song in your Plex library and Plexamp plays it.
@@ -10,7 +11,7 @@ and a small server on your own PC finds the song in your Plex library and Plexam
  phone                                              your PC
  ┌────────────────────────────────┐                ┌───────────────────────────┐
  │ Voice Tasker  --text-->  Tasker │ --HTTP over--> │ server/plex_voice.py      │
- │ (speech prompt)         (task)  │   Tailscale    │  searches your Plex music │
+ │ (beep, listens)         (task)  │   Tailscale    │  searches your Plex music │
  │                                 │ <--Plex link-- │                           │
  │ Tasker opens the link -> Plexamp plays it        └───────────────────────────┘
  └────────────────────────────────┘
@@ -24,13 +25,16 @@ with the Plex server.
 | Folder | What it is |
 |---|---|
 | `app/` | The Android app (Kotlin, no libraries). |
-| `server/` | `plex_voice.py`, the Plex search server that runs on your PC. |
-| `docs/` | Installation, Tasker setup, server reference, building, troubleshooting. |
+| `server/` | `plex_voice.py`, the server that runs on your PC, with an install script and a restart script. |
+| `tasker/` | An importable Tasker profile and task, ready to use. |
+| `gradle/`, `gradlew`, `gradlew.bat`, `*.gradle.kts`, `gradle.properties` | Build files for the Android app. Gradle is the build tool Android Studio uses, roughly what `make` is for C. You never need to open them. |
+| `docs/` | Installation, removal, Tasker setup, commands, server reference, building, settings, lock screen and car use, testing, troubleshooting. |
 
 ## Requirements
 
 - An Android phone (Android 7.0 or newer) with **Tasker** (paid app) and a speech recognizer
-  (the Google app provides one).
+  (the Google app provides one). The app listens for your command itself, tries again if it hears
+  nothing, and needs the microphone permission.
 - For Plex control: **Plexamp** on the phone, a Plex Media Server with a music library on a PC,
   **Python 3** on that PC, and **Tailscale** (free) on both devices so the phone can reach the PC
   privately. Do not expose the server to the internet.
@@ -39,37 +43,45 @@ Tested on one setup: Pixel 10 phone, Windows 11 PC.
 
 ## Get started
 
-Follow **[docs/INSTALL.md](docs/INSTALL.md)**. In short:
+Follow **docs/INSTALL.md**. In short:
 
-1. Install the server on your PC ([docs/SERVER.md](docs/SERVER.md)).
-2. Install the Voice Tasker app (download the APK from Releases, or [build it](docs/BUILDING.md)).
-3. Create the Tasker profile and task ([docs/TASKER.md](docs/TASKER.md)).
-4. Tap Voice Tasker and say a command.
+1. Install the server on your PC (docs/INSTALL.md; the install script in server/ does most of it).
+2. Install the Voice Tasker app (download the APK from Releases, or build it (docs/BUILDING.md)).
+3. Enter your PC's address and voice key in the app's settings (the only place the phone keeps them), and import the Tasker profile
+   (docs/TASKER.md).
+4. Tap Voice Tasker and say a command. Press and hold the icon to change its settings (docs/SETTINGS.md). To use it by voice from a locked phone or in the car, see
+   docs/LOCK-SCREEN.md.
 
 ## Voice commands (Plex)
+
+Natural wording is fine ("please", "can you", "I want to hear" are ignored), and several phrasings mean the same thing:
 
 ```
 play louise by bonnie raitt          a song by an artist
 play nick of time by bonnie raitt    an album by an artist
-play radiohead                       an artist
-play vocal jazz                      a playlist, artist, album or song name (tried in that order)
-play playlist vocal jazz             force one kind: playlist / artist / album / song
+play some bonnie raitt               an artist
+play vocal jazz                      a playlist (or artist, album or song with that name)
+play bonnie raitt louise             the artist first works too
 shuffle bonnie raitt                 add "shuffle" anywhere to shuffle
-pause | resume | stop | next | previous | volume 40     (optional, see docs/TASKER.md)
+pause the music / resume / stop      next song / go back (the song before) / start over
+louder / quieter / turn it up        volume 40 / set the volume to 40
+list commands                        speaks a short list
 ```
 
-If a name is misheard by speech recognition, add it to `aliases.json` (see
-[docs/SERVER.md](docs/SERVER.md)). When nothing matches, you hear "Couldn't find '...'".
+You hear a short confirmation ("Playing Louise by Bonnie Raitt", "Paused", "Volume 60 percent"), or "Couldn't find ..." when
+nothing matches. The full list, and how each command behaves, is in docs/COMMANDS.md.
 
-## Keys and tokens: what goes where
+## Keys, tokens and addresses: what goes where
 
 | Name | Where it lives | Purpose |
 |---|---|---|
 | `PLEX_TOKEN` | Windows environment variable on the PC | Lets the server talk to your Plex server. Treat as a password. |
-| `VOICE_KEY` | Windows environment variable on the PC, and the Tasker variable `%PlexKey` on the phone | Password the phone sends with every request. |
+| `VOICE_KEY` | Windows environment variable on the PC, and **Voice key** in the Voice Tasker settings on the phone | Password the phone sends with every request. Must be the same in both places. |
+| `BIND_ADDRESS` (optional, recommended) | Windows environment variable on the PC | An address, not a password: the PC's own Tailscale address (`100.x.y.z`). The server then answers only your Tailscale devices. Without it, any device on the PC's networks can reach the server, protected only by `VOICE_KEY`. |
+| Your PC's Tailscale address | **Voice Tasker settings** on the phone | Where the phone finds the PC: the same Tailscale address. |
 | `voicetasker.token` (optional) | `local.properties` when you build the app, and a check in the Tasker task | Stops other apps on your phone from sending fake commands to Tasker. |
 
-Never put any of these in a screenshot, forum post or commit.
+Never put the token, the key or your real addresses in a screenshot, forum post or commit.
 
 ## Security and privacy
 
@@ -78,10 +90,13 @@ Never put any of these in a screenshot, forum post or commit.
 - Anyone who can reach the server and knows `VOICE_KEY` can start playback on your Plex.
 - The app only sends the broadcast to Tasker's package, so other apps cannot read what you said.
   The optional token is stored inside the APK you build, so it only deters casual spoofing.
-- Speech is recognized by your phone's recognizer (normally Google), under that provider's
-  privacy policy. The app has no internet permission and stores nothing.
+- The app asks for the **microphone** permission, only to hear your command. Speech is recognized
+  by your phone's recognizer (normally Google), under that provider's privacy policy. The app
+  has no internet permission; it only checks whether the phone is on Wi-Fi. It stores only its settings, including the voice key, in its private storage on
+  the phone, and passes the key only to Tasker. What you say is not stored, unless you turn on the log, which
+  stays on the phone.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Plex and Plexamp are trademarks of Plex, Inc. Tasker is by
+MIT, see LICENSE. Plex and Plexamp are trademarks of Plex, Inc. Tasker is by
 joaoapps. This project is not affiliated with either.

@@ -17,3 +17,6 @@ server/aliases.json
 server/plex_voice.log*
 __pycache__/
 *.pyc
+
+# Your own notes: never goes to GitHub
+private/

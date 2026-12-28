@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Appears when you press and hold the Voice Tasker icon -->
+    <shortcut
+        android:shortcutId="help"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_help"
+        android:shortcutLongLabel="@string/shortcut_help">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.cwaynedavis.voicetasker"
+            android:targetClass="io.github.cwaynedavis.voicetasker.HelpActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="settings"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_settings"
+        android:shortcutLongLabel="@string/shortcut_settings">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.cwaynedavis.voicetasker"
+            android:targetClass="io.github.cwaynedavis.voicetasker.SettingsActivity" />
+    </shortcut>
+</shortcuts>

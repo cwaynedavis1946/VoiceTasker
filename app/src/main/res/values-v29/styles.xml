@@ -1,0 +1,4 @@
+<resources>
+    <!-- Follows the phone's light or dark mode -->
+    <style name="Screen" parent="@android:style/Theme.DeviceDefault.DayNight" />
+</resources>
