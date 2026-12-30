@@ -69,7 +69,10 @@ page does not load, check these in order:
   <https://developer.android.com/developer-verification>.
 - Accounts in Google's **Advanced Protection Program** restrict installs from outside Google Play.
 - Building it yourself and installing over USB (BUILDING.md) avoids both.
-- Do not turn off Play Protect or disable the Play Store permanently just to install one app.
+- If Google Play Protect refuses and offers no "Install anyway": in the Play Store, tap your profile picture, **Play Protect**, then the
+  **Settings** gear, and turn off **Scan apps with Play Protect** (choose **Pause** if it offers that). Open the APK again and install
+  it. Then **turn the scan back on** in the same place. (This was needed on a Pixel 10 with Android 17.)
+- Do not leave Play Protect off, or disable the Play Store, just to install one app.
 
 ## Windows Firewall
 

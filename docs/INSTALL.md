@@ -71,7 +71,8 @@ Choose A or B. B always works.
 2. Android asks you to allow installs from the app you opened it with (your browser or Files app). Allow it.
 3. If **Google Play Protect** shows a warning, tap **More details**, then **Install anyway**. Do not tap the big "OK" button,
    which cancels the install.
-4. If there is no "Install anyway", see "The APK will not install" in TROUBLESHOOTING.md, or use option B.
+4. If it refuses and there is no "Install anyway", pause Play Protect, install the app, and turn Play Protect back on: see "The APK
+   will not install" in TROUBLESHOOTING.md. Or use option B.
 
 **B. Build it yourself**
 1. Follow "Build and install" in BUILDING.md: open `C:\code\VoiceTasker` in Android Studio, connect the phone by USB, press **Run**.
