@@ -1,5 +1,7 @@
 # Voice Tasker
 
+Version 1.12.6 (server 1.12)
+
 Say a command and your phone acts on it. Voice Tasker is a tiny Android app with no screen of its
 own: tap it, speak, and it hands what you said to Tasker (https://tasker.joaoapps.com/). Press and hold the icon
 for its settings.
@@ -8,14 +10,13 @@ It ships with a ready-made use: **voice control for Plexamp**. Say "play louise 
 and a small server on your own PC finds the song in your Plex library and Plexamp plays it.
 
 ```
- phone                                              your PC
- ┌────────────────────────────────┐                ┌───────────────────────────┐
- │ Voice Tasker  --text-->  Tasker │ --HTTP over--> │ server/plex_voice.py      │
- │ (beep, listens)         (task)  │   Tailscale    │  searches your Plex music │
- │                                 │ <--Plex link-- │                           │
- │ Tasker opens the link -> Plexamp plays it        └───────────────────────────┘
- └────────────────────────────────┘
+On the phone:   Voice Tasker (beeps, listens)  -->  Tasker
+Over Tailscale: Tasker  --your words-->  voicetasker_server.py on your PC, which searches your Plex music
+                Tasker  <--Plex link---  voicetasker_server.py
+On the phone:   Tasker opens the link, and Plexamp plays it
 ```
+
+Pause, next, previous and volume are done on the phone itself, so they work on any connection.
 
 You can use the Android app alone with your own Tasker tasks (it just sends `%text`), or together
 with the Plex server.
@@ -25,7 +26,7 @@ with the Plex server.
 | Folder | What it is |
 |---|---|
 | `app/` | The Android app (Kotlin, no libraries). |
-| `server/` | `plex_voice.py`, the server that runs on your PC, with an install script and a restart script. |
+| `server/` | `voicetasker_server.py`, the server that runs on your PC, with an install script and a restart script. |
 | `tasker/` | An importable Tasker profile and task, ready to use. |
 | `gradle/`, `gradlew`, `gradlew.bat`, `*.gradle.kts`, `gradle.properties` | Build files for the Android app. Gradle is the build tool Android Studio uses, roughly what `make` is for C. You never need to open them. |
 | `docs/` | Installation, removal, Tasker setup, commands, server reference, building, settings, lock screen and car use, testing, troubleshooting. |
@@ -39,7 +40,10 @@ with the Plex server.
   **Python 3** on that PC, and **Tailscale** (free) on both devices so the phone can reach the PC
   privately. Do not expose the server to the internet.
 
-Tested on one setup: Pixel 10 phone, Windows 11 PC.
+Tested on one setup: Pixel 10 phone with Android 17, Windows 11 PC. English only.
+
+To open it hands-free, say "Hey Google, open Voice Tasker". The phone has to be unlocked for that, and Gemini's panel can stay on the
+screen afterwards.
 
 ## Get started
 
@@ -49,7 +53,7 @@ Follow **docs/INSTALL.md**. In short:
 2. Install the Voice Tasker app (download the APK from Releases, or build it (docs/BUILDING.md)).
 3. Enter your PC's address and voice key in the app's settings (the only place the phone keeps them), and import the Tasker profile
    (docs/TASKER.md).
-4. Tap Voice Tasker and say a command. Press and hold the icon to change its settings (docs/SETTINGS.md). To use it by voice from a locked phone or in the car, see
+4. Tap Voice Tasker and say a command. Press and hold the icon to change its settings (docs/SETTINGS.md). For opening it by voice, the lock screen and the car, see
    docs/LOCK-SCREEN.md.
 
 ## Voice commands (Plex)

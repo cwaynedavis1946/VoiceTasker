@@ -12,27 +12,28 @@ Menu names differ slightly between Tasker versions.
 phone (press and hold its icon, **Settings**, **Plex server**). That is the only place they are kept. The app sends them to Tasker with
 each command, so you never type them into Tasker.
 
-The server does all the understanding (controls, "list commands", natural wording, play requests). Tasker only passes the
+The app and the server do all the understanding (controls, "list commands", natural wording, play requests). Tasker only passes the
 words along and acts on the answer, so you never need to edit Tasker when new phrases are added.
 
 ---
 
 ## Option A: Import the profile (then skip to "Test it")
 
-`tasker/Handle_Voice_Profile.prf.xml` in this repository contains the finished profile **and** its `Handle Voice` task.
+`tasker/Voice_Tasker_Profile.prf.xml` in this repository contains the finished profile **and** its task, `Voice Tasker Task`.
 
 **Replacing an older version? Delete the old one first**, or both will answer and every command runs twice: in the **Profiles** tab
-press and hold `Handle Voice Profile` and delete it, then do the same with `Handle Voice` in the **Tasks** tab.
+press and hold `Voice Tasker Profile` and delete it, then do the same with `Voice Tasker Task` in the **Tasks** tab. Before version 1.11 they
+were called `Handle Voice Profile` and `Handle Voice`.
 
 1. Copy the file to your phone.
 2. In Tasker, open the **Profiles** tab and look for **Import** in its menu (the three dots, or press and hold the Profiles tab
    name). Choose **Import Profile** and pick the file. You can also open the file with Tasker from your file manager.
 3. Make sure the imported profile is switched **on** in the Profiles tab. Nothing else needs editing.
-4. Open the **Tasks** tab, tap `Handle Voice`, and check that the **Test File** action says Type: **Size**. If not, choose Size. (It only
+4. Open the **Tasks** tab, tap `Voice Tasker Task`, and check that the **Test File** action says Type: **Size**. If not, choose Size. (It only
    affects the size limit of the optional test log.)
 
 **Optional token check (only if you built the app with `voicetasker.token`, see BUILDING.md).** The import does not include it.
-To add it, open the `Handle Voice` task and add these three actions, then press and hold each one and drag them to the **very
+To add it, open `Voice Tasker Task` and add these three actions, then press and hold each one and drag them to the **very
 top** of the list:
 - **Task > If**, condition `%token` **Doesn't Equal** *your token string*
 - **Task > Stop**
@@ -67,7 +68,7 @@ Skip this if the app was built without a token; the check would stop every comma
 3. **Action:** `io.github.cwaynedavis.voicetasker.VOICE_COMMAND`
    Type it exactly, including capitals and dots. Leave **Cat**, **Scheme**, **Mime Type**, **Data** and the rest empty. Tap
    the **back arrow**.
-4. Tasker asks which task to link: tap **New Task**, name it `Handle Voice`, tap the **checkmark**. You are now inside the task
+4. Tasker asks which task to link: tap **New Task**, name it `Voice Tasker Task`, tap the **checkmark**. You are now inside the task
    with an empty action list.
 
 ### B2. Add the actions
@@ -154,18 +155,18 @@ these blocks. Tap the **back arrow** to leave the task, and make sure the profil
 
 Tap **Voice Tasker**, wait for the beep, and say "play" plus an artist you own.
 
-Do not test by pressing the play triangle on `Handle Voice` in Tasker. Nothing gives it the words that way, and it stops with an error
+Do not test by pressing the play triangle on `Voice Tasker Task` in Tasker. Nothing gives it the words that way, and it stops with an error
 such as "Variable Convert: %text has no value".
 
 ## If it fails, look at the logs
 
-**The server log first.** plex_voice.log on the PC shows every request with the complete words that were heard and what the server
+**The server log first.** voicetasker_server.log on the PC shows every request with the complete words that were heard and what the server
 did with them. Tasker's own Run Log shortens long text, so the server log is the best place to see exactly what was said.
 
 **Tasker's Run Log.** It lists every action Tasker ran and whether it worked.
 1. On Tasker's main screen tap the **three-dot menu** at the top right, then **More**, then **Run Log** (on some versions it is
    directly in the menu). Scroll to the bottom for the newest entries.
-2. Find `Handle Voice` and look at what ran, in order:
+2. Find `Voice Tasker Task` and look at what ran, in order:
    - **The task is missing from the log:** the Intent Received profile did not fire. Check the Action text, that the profile is on,
      that Voice Tasker is installed, and Tasker's battery setting.
    - **It stops at HTTP Request:** the request failed. See the table below.
@@ -182,7 +183,7 @@ are in the app's own log (see SETTINGS.md). You can delete the file at any time;
 
 | What you see or did | What it means |
 |---|---|
-| "Variable Convert ... %text has no value" | You ran `Handle Voice` directly. Test with the app as described above. |
+| "Variable Convert ... %text has no value" | You ran `Voice Tasker Task` directly. Test with the app as described above. |
 | Left off `:5055` in the URL | The request goes to port 80, where nothing listens. HTTP Request fails with a connection error, `%http_response_code` stays empty, and you hear "Plex server not reachable". Fix the URL. |
 | PC address empty or wrong in the app's settings, Tailscale off, PC asleep or server not running | Same as above. Open the same address in the phone's browser to confirm. |
 | Wrong voice key | The server answers 403 with a short message, and you hear "The voice key is wrong. Check it in the Voice Tasker settings and on the PC." Turn on **Show the voice key** there to compare. |

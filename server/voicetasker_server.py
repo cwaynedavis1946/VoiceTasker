@@ -1,5 +1,6 @@
+# voicetasker_server.py, version 1.12. Part of Voice Tasker.
 """
-Plex voice control: a small HTTP server that turns spoken text into Plex playback.
+Voice Tasker Server: a small HTTP server that turns spoken text into Plex playback.
 
 Routes (all need ?key=SECRET):
     /link?q=play+radiohead     the phone's main entry point. Understands play requests, playback
@@ -32,8 +33,8 @@ Song names that contain "by", like "stand by me by ben e king", work too.
 Anything else is refused with a short message, so stray speech never starts music.
 
 Install:   py -m pip install -r requirements.txt
-Run:       py plex_voice.py        (see docs/SERVER.md for running it at startup)
-Log file:  plex_voice.log, next to this script
+Run:       py voicetasker_server.py        (see docs/SERVER.md for running it at startup)
+Log file:  voicetasker_server.log, next to this script
 Aliases:   aliases.json, next to this script (optional). Maps what speech recognition
            hears to what you meant, e.g. {"young son no": "Youn Sun Nah"}. Works for
            song, album, playlist and artist names. Edits take effect on the next request,
@@ -78,14 +79,14 @@ from plexapi.exceptions import NotFound
 from plexapi.playqueue import PlayQueue
 from plexapi.server import PlexServer
 
-VERSION = "1.9"
+VERSION = "1.12"          # also change it in the first line of this file
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # ---- logging ---------------------------------------------------------------
-log = logging.getLogger("plex_voice")
+log = logging.getLogger("voicetasker_server")
 log.setLevel(logging.INFO)
 _fmt = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
-_file = RotatingFileHandler(os.path.join(BASE_DIR, "plex_voice.log"),
+_file = RotatingFileHandler(os.path.join(BASE_DIR, "voicetasker_server.log"),
                             maxBytes=500_000, backupCount=2, encoding="utf-8")
 _file.setFormatter(_fmt)
 _console = logging.StreamHandler()
@@ -128,10 +129,8 @@ if not PLEX_TOKEN or not VOICE_KEY:
     sys.exit(1)
 
 
-HELP_TEXT = ("Say play or shuffle, then a song by an artist, an album, an artist or a playlist. "
-             "Or say pause, resume, stop, next, previous, start over, louder, quieter, "
-             "or volume and a number. "
-             "For more, press and hold the Voice Tasker icon and tap Help.")
+HELP_TEXT = ("Say play or shuffle and a name. Or say pause, next, previous, louder, quieter, "
+             "or volume and a number.")
 
 WRONG_KEY_MESSAGE = "The voice key is wrong. Check it in the Voice Tasker settings and on the PC."
 
@@ -547,7 +546,9 @@ _LEAD_FILLERS = re.compile(
 _TRAIL_FILLERS = re.compile(r"(?:[,\s]+(?:please|thanks|thank\s+you|now|for\s+me))+[.?!]*$", re.I)
 
 HELP_WORDS = re.compile(
-    r"(?:list|help|show)(?: (?:my |the )?(?:commands?|cmds?))?|commands?|what can i (?:say|do)|"
+    r"(?:list|help|show)(?: (?:my |the )?(?:commands?|cmds?))?|commands?|"
+    r"(?:this|these|look|last|least|lists) (?:commands?|cmds?)|"      # "list commands", misheard
+    r"what can i (?:say|do)|"
     r"what can you do|how do i use this", re.I)
 
 _THE = r"(?:the |this |that )?"
@@ -660,8 +661,7 @@ def interpret(text):
             raise NotACommand("What would you like to play? For example, play louise by bonnie raitt.")
         return "play", (rest, shuffle)
 
-    raise NotACommand(f"I didn't understand '{raw}'. Say play, then a song, album, artist or playlist. "
-                      "Say list commands to hear more.")
+    raise NotACommand(f"I didn't understand '{raw}'. Say play and a name, or list commands.")
 
 
 def resolve_play(text, shuffle=False):
@@ -839,7 +839,8 @@ def handle(text):
 
 
 SHUFFLE_TITLE = "Voice Shuffle"
-SHUFFLE_MARK = "Made by plex_voice.py. It is replaced at every shuffle request."
+SHUFFLE_MARK = "Made by voicetasker_server.py. It is replaced at every shuffle request."
+SHUFFLE_MARKS = (SHUFFLE_MARK, SHUFFLE_MARK.replace("voicetasker_server", "plex_voice"))   # the second: before 1.11
 SHUFFLE_MAX = 300           # songs put in the shuffled playlist
 
 
@@ -851,7 +852,7 @@ def shuffled_playlist(item, kind):
         return item
     for old in plex.playlists(title=SHUFFLE_TITLE):
         if old.title == SHUFFLE_TITLE:
-            if (old.summary or "") != SHUFFLE_MARK:
+            if (old.summary or "") not in SHUFFLE_MARKS:
                 raise RuntimeError(f"a playlist called {SHUFFLE_TITLE} already exists and is not mine")
             old.delete()
     new = plex.createPlaylist(SHUFFLE_TITLE, items=random.sample(tracks, min(len(tracks), SHUFFLE_MAX)))
@@ -938,7 +939,7 @@ def link():
         return str(exc), 502, TEXT
     except Exception:
         log.exception("'%s' link failed", q)
-        return "Something went wrong on the PC. Check the plex voice log.", 500, TEXT
+        return "Something went wrong on the PC. Check the server log.", 500, TEXT
 
 
 @app.get("/said")
@@ -965,7 +966,7 @@ if __name__ == "__main__":
                  "the voice key protects it. To allow only your Tailscale devices (optional, "
                  "recommended), set BIND_ADDRESS to this PC's Tailscale address. It is an address like "
                  "100.x.y.z, not a key or token. Steps: docs/SERVER.md, 'Who can connect'.")
-    log.info("plex_voice %s listening on %s:%s", VERSION, BIND_ADDRESS or "0.0.0.0", PORT)
+    log.info("voicetasker_server %s listening on %s:%s", VERSION, BIND_ADDRESS or "0.0.0.0", PORT)
     while True:
         try:
             app.run(host=BIND_ADDRESS or "0.0.0.0", port=PORT, threaded=True)

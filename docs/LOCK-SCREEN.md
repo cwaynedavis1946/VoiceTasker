@@ -22,7 +22,26 @@ These steps are Google's for Pixel phones. Names can differ slightly on other ph
 
 To remove the car later: Extend Unlock > Trusted devices, tap the car, tap **Remove**.
 
-## Other choices in the same menu
+## Use the steering wheel button
+
+In some cars, holding the voice button on the steering wheel for 2 to 3 seconds starts the phone's assistant over Bluetooth, also
+without Android Auto (it works in a 2018 BMW 230i with a Pixel 10). Then say "open Voice Tasker", without "Hey Google". In other
+cars the button only starts the car's own voice control. Voice Tasker itself still listens through the phone's microphone.
+
+## If Gemini searches the web instead of opening the app
+
+Gemini can mishear the name ("voice caster", "voice task") and open a web page or say the app is not on your device. You can tell it not to. In the Gemini app, open **Settings > Personal
+intelligence > Instructions for Gemini** (names can change) and add:
+
+```
+When I ask you to open an app, only open an app installed on my Android device. If no installed app matches, tell me it is not
+installed. Never search the web or open a browser instead. "Voice Tasker" is an app on my phone; if you hear "voice caster",
+"voice task" or something similar, open Voice Tasker.
+```
+
+This applies to every app you ask Gemini to open, not only this one.
+
+## Other choices in the Extend Unlock menu
 
 - **Trusted places:** keeps the phone unlocked at home or another place you choose (Extend Unlock >
   Trusted places). It works best with Wi-Fi, and the area can reach about 100 meters beyond the spot.

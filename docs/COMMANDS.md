@@ -53,6 +53,13 @@ summary.
 Anything that is not a command, such as a single word or background speech, is refused with a short message and nothing
 starts playing. Two commands in one sentence ("pause and then next") are refused too: say them one at a time.
 
+## When it does not understand
+
+The phone often has more than one guess at what you said. The app uses the first guess that is a command, so an odd first guess need not matter.
+
+It says so and listens one more time after the beep. The same happens after "list commands", and after "play" or "volume" with nothing
+behind it. If you say nothing the second time, it closes with a short tone.
+
 ## Closing Voice Tasker
 
 Say "quit", "cancel", "never mind", "done", "that's all" or "stop listening" at any beep, tap the screen, or press Back. This

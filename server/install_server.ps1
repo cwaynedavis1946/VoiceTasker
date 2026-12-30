@@ -1,9 +1,13 @@
-# Sets up the Plex Voice server on this PC:
+# install_server.ps1, version 1.12. Part of Voice Tasker.
+#
+# Sets up Voice Tasker Server on this PC:
 #   1. checks that Python is installed and installs the two libraries it needs
 #   2. saves your settings (Plex token, voice key, listening address) as Windows environment variables
-#   3. creates a scheduled task, "Plex Voice", that starts the server when you log on, and starts it now
-#   4. adds a Windows Firewall rule, "Plex Voice", that lets your Tailscale devices (and no others) reach it
-# Windows asks for permission once, for steps 3 and 4.
+#   3. creates a scheduled task, "Voice Tasker Server", that starts the server when you log on, and starts it now
+#   4. adds a Windows Firewall rule, "Voice Tasker Server", that lets your Tailscale devices (and no others) reach it
+#   5. if version 1.10 or earlier (plex_voice.py) is set up, changes over from it: copies aliases.json, takes over
+#      when its task starts, and removes its task and firewall rule. It leaves the old folder alone.
+# Windows asks for permission once, for steps 3 to 5.
 #
 # Run it from this folder:  powershell -ExecutionPolicy Bypass -File .\install_server.ps1
 # It changes nothing else. Run it again any time to change a setting.
@@ -11,46 +15,45 @@
 param([switch]$AdminPart, [string]$ForUser, [string]$Python, [int]$FirewallPort)   # used only when it asks Windows for permission
 
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$taskName = "Plex Voice"
+$taskName = "Voice Tasker Server"
+$oldName = "Plex Voice"          # the firewall rule before version 1.11
 
-function Register-VoiceTask($user, $program) {
-    $action    = New-ScheduledTaskAction -Execute $program -Argument "plex_voice.py" -WorkingDirectory $here
-    $trigger   = New-ScheduledTaskTrigger -AtLogOn -User $user
+# When there is a task from before version 1.11, the new one starts at the same moments ($old).
+function Register-VoiceTask($user, $program, $old) {
+    $action    = New-ScheduledTaskAction -Execute $program -Argument "voicetasker_server.py" -WorkingDirectory $here
+    $trigger   = @(New-ScheduledTaskTrigger -AtLogOn -User $user)
     $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
     $settings  = New-ScheduledTaskSettingsSet -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1) `
                  -ExecutionTimeLimit ([TimeSpan]::Zero) -StartWhenAvailable `
                  -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+    $about     = "Starts Voice Tasker Server"
+    if ($old) {
+        # With the same account and triggers. This fails when the old task has a Windows password saved with it.
+        try {
+            Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $old.Triggers -Principal $old.Principal `
+                -Settings $settings -Description $about -Force -ErrorAction Stop | Out-Null
+            return
+        } catch { $trigger = @($old.Triggers) + $trigger }     # so: the same triggers, and also at log-on
+    }
     Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal `
-        -Settings $settings -Description "Starts the Plex Voice server at log-on" -Force -ErrorAction Stop | Out-Null
+        -Settings $settings -Description $about -Force -ErrorAction Stop | Out-Null
 }
 
 function Test-Firewall { [bool](Get-NetFirewallRule -DisplayName $taskName -ErrorAction SilentlyContinue) }
 
-# The part that needs permission. The script starts itself again with -AdminPart to do only this.
-if ($AdminPart) {
-    try {
-        if ($Python) { Register-VoiceTask $ForUser $Python }
-        if (-not (Test-Firewall)) {
-            New-NetFirewallRule -DisplayName $taskName -Direction Inbound -Protocol TCP -LocalPort $FirewallPort `
-                -RemoteAddress 100.64.0.0/10 -Action Allow -ErrorAction Stop | Out-Null
-        }
-        exit 0
-    } catch { Write-Host $_.Exception.Message; Read-Host "Press Enter to close"; exit 1 }
-}
-
-Write-Host "install_server, version 1.7"
+if (-not $AdminPart) { Write-Host "install_server, version 1.12" }
 $savedPort = [Environment]::GetEnvironmentVariable("PORT", "User")
 $port = if ($savedPort) { [int]$savedPort } elseif ($env:PORT) { [int]$env:PORT } else { 5055 }
-$logFile = Join-Path $here "plex_voice.log"
+$logFile = Join-Path $here "voicetasker_server.log"
 
 # ---- shared by install_server.ps1 and restart_server.ps1 ----
 
-# Scheduled tasks that start plex_voice.py, whatever they are called.
-function Find-VoiceTasks {
+# Scheduled tasks that start the server, whatever they are called. Before version 1.11 its file was plex_voice.py.
+function Find-VoiceTasks($file = "voicetasker_server.py") {
     @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {
         $found = $false
         foreach ($a in $_.Actions) {
-            if ("$($a.Execute) $($a.Arguments)" -like "*plex_voice.py*") { $found = $true }
+            if ("$($a.Execute) $($a.Arguments)" -like "*$file*") { $found = $true }
         }
         $found
     })
@@ -65,12 +68,12 @@ function Get-Listener {
 # Stops every running copy. Looks at the port as well as the command line, because Windows hides the
 # command line of a program that was started with administrator rights.
 function Stop-Server {
-    foreach ($t in @(Find-VoiceTasks)) {
+    foreach ($t in @(Find-VoiceTasks) + @(Find-VoiceTasks "plex_voice.py")) {
         if ($t.State -eq "Running") { $t | Stop-ScheduledTask -ErrorAction SilentlyContinue }
     }
     Start-Sleep -Seconds 1
     $ids = @(Get-CimInstance Win32_Process |
-        Where-Object { $_.Name -like "py*" -and $_.CommandLine -like "*plex_voice.py*" } |
+        Where-Object { $_.Name -like "py*" -and ($_.CommandLine -like "*voicetasker_server.py*" -or $_.CommandLine -like "*plex_voice.py*") } |
         ForEach-Object { $_.ProcessId })
     $ids += @(Get-Listener)
     foreach ($id in ($ids | Where-Object { $_ } | Select-Object -Unique)) {
@@ -102,7 +105,7 @@ function Wait-Server {
             Write-Host ""
             Write-Host "The server is RUNNING (process $id, port $port). Task Manager lists it as Python."
             $line = Get-Content $logFile -ErrorAction SilentlyContinue | Select-String " listening on " | Select-Object -Last 1
-            if ($line) { Write-Host "Log: $line" }
+            if ($line) { Write-Host "Log: $line" } else { Write-Host "To see its version, look in $logFile" }
             return
         }
         Write-Host "." -NoNewline
@@ -111,11 +114,30 @@ function Wait-Server {
     Write-Host ""
     Write-Host "The server is NOT answering after two minutes. The last lines of the log:"
     Get-Content $logFile -Tail 5 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  $_" }
-    Write-Host "To see the error itself, run:  py plex_voice.py"
+    Write-Host "To see the error itself, run:  py voicetasker_server.py"
     exit 1
 }
 
 # ---- end of the shared part ----
+
+# The part that needs permission. The script starts itself again with -AdminPart to do only this.
+if ($AdminPart) {
+    try {
+        $oldTasks = @(Find-VoiceTasks "plex_voice.py")
+        if ($Python) {
+            $old = $oldTasks | Where-Object { $_.State -ne "Disabled" } | Select-Object -First 1
+            Register-VoiceTask $ForUser $Python $old
+        }
+        # Only now that the new task is there (an error above skips this), so there is always one that works.
+        foreach ($t in $oldTasks) { $t | Unregister-ScheduledTask -Confirm:$false -ErrorAction Stop }
+        if (-not (Test-Firewall)) {
+            New-NetFirewallRule -DisplayName $taskName -Direction Inbound -Protocol TCP -LocalPort $FirewallPort `
+                -RemoteAddress 100.64.0.0/10 -Action Allow -ErrorAction Stop | Out-Null
+        }
+        Get-NetFirewallRule -DisplayName $oldName -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+        exit 0
+    } catch { Write-Host $_.Exception.Message; Read-Host "Press Enter to close"; exit 1 }
+}
 
 function Ask($question, $current, $hide = $false) {
     if ($current) {
@@ -129,8 +151,8 @@ function Ask($question, $current, $hide = $false) {
 }
 
 Write-Host ""
-Write-Host "Plex Voice server setup"
-Write-Host "-----------------------"
+Write-Host "Voice Tasker Server setup"
+Write-Host "-------------------------"
 
 # 1. Python and libraries
 if (-not (Get-Command py -ErrorAction SilentlyContinue)) {
@@ -177,8 +199,16 @@ Write-Host "  all  = any device on this PC's networks that knows the voice key"
 $bind = Ask "Type one of these" $bind
 
 $musicDefault = [Environment]::GetEnvironmentVariable("PLEX_MUSIC", "User")
-if (-not $musicDefault) { $musicDefault = "Music" }
-$music = Ask "Name of your Plex music library" $musicDefault
+# An address here is an answer to the question above, typed one question too late.
+$address = '^[\d. ]+$|\.ts\.net$'
+if (-not $musicDefault -or $musicDefault -match $address) { $musicDefault = "Music" }
+Write-Host ""
+Write-Host "What is your music library called in Plex? It is the name in the list on the left in Plex, usually Music."
+$music = Ask "Library name" $musicDefault
+while ($music -match $address -or $music -eq "all") {
+    Write-Host "That looks like an answer to the question before. Type the name of the library, not an address."
+    $music = Ask "Library name" $musicDefault
+}
 
 [Environment]::SetEnvironmentVariable("PLEX_TOKEN", $token, "User")
 [Environment]::SetEnvironmentVariable("VOICE_KEY", $key, "User")
@@ -186,8 +216,23 @@ $music = Ask "Name of your Plex music library" $musicDefault
 if ($music) { [Environment]::SetEnvironmentVariable("PLEX_MUSIC", $music, "User") }
 Write-Host "Settings saved."
 
-# 3. Scheduled task. If one already starts plex_voice.py, keep it: two would start two servers.
+# 3. Scheduled task. If one already starts voicetasker_server.py, keep it: two would start two servers.
+$oldTasks = @(Find-VoiceTasks "plex_voice.py")
+$oldFolder = $oldTasks | ForEach-Object { $_.Actions } | ForEach-Object { "$($_.WorkingDirectory)".Trim('"') } |
+    Where-Object { $_ } | Select-Object -First 1
+if ($oldTasks.Count -gt 0) {
+    Write-Host ""
+    Write-Host "Found the earlier server, plex_voice.py. Changing over from it."
+}
 Stop-Server
+if (-not $oldFolder -and (Test-Path "C:\PlexVoice")) { $oldFolder = "C:\PlexVoice" }
+if ($oldFolder -and $oldFolder.TrimEnd("\") -ne $here) {
+    $oldAliases = Join-Path $oldFolder "aliases.json"
+    if ((Test-Path $oldAliases) -and -not (Test-Path (Join-Path $here "aliases.json"))) {
+        Copy-Item $oldAliases $here
+        Write-Host "Copied your aliases.json from $oldFolder."
+    }
+} else { $oldFolder = $null }
 $python = (& py -c "import sys; print(sys.executable)").Trim()
 $pythonw = $python -replace "python\.exe$", "pythonw.exe"
 if (-not (Test-Path $pythonw)) { $pythonw = $python }
@@ -208,7 +253,7 @@ if ($existing.Count -gt 0) {
 }
 
 $needTask = $existing.Count -eq 0
-if ($needTask -or -not (Test-Firewall)) {
+if ($needTask -or $oldTasks.Count -gt 0 -or -not (Test-Firewall)) {
     Write-Host ""
     Write-Host "Windows will now ask for permission, once, so the server can start at log-on and your"
     Write-Host "Tailscale devices can get through Windows Firewall. Choose Yes."
@@ -218,11 +263,16 @@ if ($needTask -or -not (Test-Firewall)) {
     catch { Write-Host "Permission was not given." }
     if ($needTask) {
         if (@(Find-VoiceTasks).Count -gt 0) {
-            Write-Host "Created the scheduled task '$taskName' (starts at log-on)."
+            $starts = if ($oldTasks.Count -gt 0) { "starts when the old one did" } else { "starts at log-on" }
+            Write-Host "Created the scheduled task '$taskName' ($starts)."
         } else {
             $taskProblem = $true
             Write-Host "Could NOT create the scheduled task."
         }
+    }
+    if ($oldTasks.Count -gt 0) {
+        if (@(Find-VoiceTasks "plex_voice.py").Count -eq 0) { Write-Host "Removed the old scheduled task." }
+        else { Write-Host "The old scheduled task is still there. Delete it in Task Scheduler: $(($oldTasks | ForEach-Object { $_.TaskName }) -join ', ')" }
     }
     if (Test-Firewall) { Write-Host "Windows Firewall lets your Tailscale devices in." }
     else { Write-Host "Could NOT add the firewall rule. If the phone cannot connect, see docs/TROUBLESHOOTING.md, 'Windows Firewall'." }
@@ -235,7 +285,7 @@ if ($task) {
     try { $task | Start-ScheduledTask -ErrorAction Stop; $started = $true }
     catch { Write-Host "Could not start the task: $($_.Exception.Message)" }
 }
-if (-not $started) { Start-Process -FilePath $pythonw -ArgumentList "plex_voice.py" -WorkingDirectory $here }
+if (-not $started) { Start-Process -FilePath $pythonw -ArgumentList "voicetasker_server.py" -WorkingDirectory $here }
 Wait-Server
 if ($taskProblem) {
     Write-Host ""
@@ -253,3 +303,7 @@ Write-Host ""
 Write-Host "To test, with Tailscale connected on the phone, open this in the phone's browser:"
 Write-Host "  http://$(if ($tailscale) { $tailscale } else { 'YOUR-TAILSCALE-ADDRESS' }):${port}/said"
 Write-Host "'The voice key is wrong' is the RIGHT answer there: it means the phone reached the server."
+if ($oldFolder -and (Test-Path $oldFolder)) {
+    Write-Host ""
+    Write-Host "The old folder, $oldFolder, is not used any more. Delete it when the new server has worked for a while."
+}

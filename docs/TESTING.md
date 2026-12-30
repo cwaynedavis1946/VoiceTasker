@@ -8,8 +8,8 @@ it with the phone in your hand, tick what works, and write down what doesn't. Co
 "It says" means you hear it spoken. There are two logs, and they cover different things:
 - **The app's log** (press and hold the icon > Settings > View or clear the log, then Share to send it) lists everything the phone heard and what it did with it. Turn it on
   before you start: **Keep a log of what was heard and done**.
-- **The server log** (plex_voice.log on the PC) lists only what reached the PC: play requests, "list commands", and anything the
-  app did not recognize. Pause, next, volume and the other controls are done on the phone, so they are NOT in it, unless
+- **The server log** (voicetasker_server.log on the PC) lists only what reached the PC, which is mostly play requests. The app answers
+  "list commands" and words it does not understand by itself. Pause, next, volume and the other controls are done on the phone, so they are NOT in it, unless
   Playback controls is set to go through the PC.
 
 A third file, Tasker/voicetasker.log on the phone, also has only what went to the PC. For problems, share the app's log.
@@ -28,19 +28,19 @@ Words in capitals are only placeholders. For "play SONG by ARTIST" say "play lou
     ALBUM:    ______________   (an album by that artist)
     PLAYLIST: ______________
     A song with "by" in its title (Stand By Me, for example): ______________   (skip those tests if you have none)
-    A title with punctuation (Rod-Man - The Factory, for example): ______________   (skip if none)
+    A name with "&" in it (Simon & Garfunkel, for example): ______________   (skip if none)
     A name that does not exist: zzzz
 
 Setup details: date ________  phone ________  app version ____ (the "opened" line in the app's log, or the top of Help)
 server version ____ (the "listening" line in the server log)  Playback controls set to ________
 
-The app and server versions do not have to match: app 1.10 goes with server 1.9.
+The first two parts of the version numbers should match: app 1.12.6 goes with server 1.12.
 
 ---------------------------------------------------------------------------------------------------
 
 ## 1. Quick checks that everything is connected
 
-- [ ] The server log shows "Connected to Plex server" and "plex_voice 1.x listening on ..." with the time of the last
+- [ ] The server log shows "Connected to Plex server" and "voicetasker_server 1.x listening on ..." with the time of the last
       restart. If it says only "Listening on port 5055", an old server file is running.
 - [ ] In a browser on the PC:  http://TAILSCALE-ADDRESS:5055/link?key=YOURKEY&q=play+ARTIST
       (type http, not https; https gives a "secure connection" error)
@@ -52,7 +52,7 @@ The app and server versions do not have to match: app 1.10 goes with server 1.9.
 
 ## 2. The app by itself
 
-- [ ] Tap the icon. It beeps right away, with nothing spoken first, and listens.
+- [ ] Tap the icon. You hear the listening sound you chose, with nothing spoken first. It listens.
 - [ ] Say "play SONG by ARTIST". The song starts and a voice says "Playing SONG by ARTIST".
 - [ ] Open it and say nothing. It says "Try again." and shows "Didn't catch that" up to two times, then says "I didn't hear anything" and closes by itself, with no tone
       (the message shows a number; note it).
@@ -60,7 +60,7 @@ The app and server versions do not have to match: app 1.10 goes with server 1.9.
 - [ ] Only after a fresh install: deny the microphone once. It tells you the permission is needed and closes.
 - [ ] Press and hold the icon. A "Settings" entry appears and opens the settings screen.
 - [ ] In the settings, tap Help. It shows the commands, you can scroll to the end, and the back arrow closes it.
-- [ ] Open the app, wait for the beep, and say "quit". Just a short tone, no message, and nothing is sent to
+- [ ] Open the app, wait for the beep, and say "quit". Just the closing sound, no message, and nothing is sent to
       Tasker. Try "cancel" and "never mind" too. If it does not close, note what the "Heard: ..." message showed.
 - [ ] Open the app and say nothing until it says "Try again.", then say "quit" after the beep. It closes.
       Said while the app is still talking, "quit" is missed. That is expected: it cannot listen while it talks.
@@ -77,7 +77,8 @@ The app and server versions do not have to match: app 1.10 goes with server 1.9.
       The server then makes a shuffled Plex playlist called "Voice Shuffle" and plays that. See "Environment variables" in SERVER.md.
 - [ ] "play ARTIST shuffle" (shuffle can go anywhere)
 - [ ] Saying what it is first: "play the album ALBUM", "play the song SONG", "play playlist PLAYLIST", "play artist ARTIST"
-- [ ] The title with punctuation, said without it
+- [ ] A name with a symbol you say as a word: "play simon and garfunkel" finds "Simon & Garfunkel", and "play earth wind and fire" finds
+      "Earth, Wind & Fire". Use any name you own that has "&" in it.
 - [ ] The song with "by" in the title, said with its artist ("play stand by me by ben e king")
 - [ ] An artist with a number in the name ("play 10,000 maniacs"), if you have one
 - [ ] A title with a small word left out or changed ("play beauty and the ruin" for "The Beauty in the Ruin")
@@ -105,8 +106,9 @@ Set Playback controls to "Always on the phone" and start an album. The app's log
 - [ ] volume 0 or "volume zero": silent. The spoken answers are silent too, so use the volume buttons to turn it back up.
 - [ ] Turn Tailscale off on the phone: pause, next and volume 40 still work. "play ARTIST" says "Tailscale is off. Turn it on and try
       again." within a second or two. Turn Tailscale back on.
-- [ ] With Tailscale on again, these go to the PC even now: "volume" alone and "volume loud" say what to say instead, and nothing changes.
-      list commands, "list cmds", help and "what can I say" speak a short list.
+- [ ] list commands, "list cmds", help and "what can I say" speak a short list, and then it listens one more time. Say "pause" after the beep.
+- [ ] list commands, then say nothing: it closes with the closing tone.
+- [ ] "volume" alone says "Say volume and a number." and listens again. "volume loud" says it did not understand, and listens again.
 
 ### Through the PC
 
@@ -127,12 +129,13 @@ None of these should need exact phrases:
 - [ ] "I want to hear ARTIST", "I'd like to listen to ARTIST", "put on ARTIST"
 - [ ] "play me some ARTIST"
 - [ ] "pause please", "stop the music please", "next one", "turn the volume down"
-- [ ] A bare "play" or "shuffle" says "What would you like to play? For example, ..." and nothing starts.
+- [ ] A bare "play" or "shuffle" says "Play what?" and listens again.
 
 ## 6. Mistakes people make
 
 Write down what you heard and what played.
-- [ ] A word with no command ("ARTIST" alone, or "boo"): says "I didn't understand ..." and nothing starts.
+- [ ] A word with no command ("ARTIST" alone, or "boo"): says "I didn't understand. Say play and a name, or list commands." and
+      listens one more time. Say another word it does not know: "I still didn't understand", and it closes.
 - [ ] "play ARTIST SONG" and "play ARTIST's ALBUM" (artist first, no "by"): plays that song or album.
 - [ ] The right title with a slightly wrong artist: plays the right one. Example: say "play taking my seat by alexis cold". The correct
       command is "play taking my seat by alexis cole".
@@ -152,7 +155,11 @@ Write down what you heard and what played.
 
 ## 7. Settings
 
-- [ ] Turn off "Lower the music": on a Pixel 10 Plexamp still pauses while it listens, because Android pauses it for the microphone.
+- [ ] Tap each sound and each loudness, also the one already chosen: you hear it at once. Save, open the app: it uses the one you chose.
+- [ ] Change the voice opens the phone's text-to-speech settings. After choosing another voice, "pause" (the app) and "play ARTIST" (Tasker) both
+      use it.
+
+- [ ] With music playing, open the app and say nothing. The music stays paused through every "Try again.", and comes back when the app closes.
 - [ ] Turn off "Speak messages and replies": "Paused" and "Try again" are shown, not spoken. Turn it on again.
 - [ ] Turn off "Show what it heard", then back on. The "Heard: ..." message appears or not.
 - [ ] Clear the box for "How long to wait after you stop talking", or type 99, and tap Save. It goes back to 2.0 and a message says so.
@@ -163,7 +170,7 @@ Write down what you heard and what played.
       app's log. Turn the log off: no new lines, and commands still work. Turn it on again for the rest.
 - [ ] Turn off Tailscale with the log on, then "play ARTIST": the app's log says "not sent: Tailscale is off", and Tasker/voicetasker.log
       gets no line. Turn Tailscale on again.
-- [ ] Log size limit: in Tasker, open Handle Voice, temporarily change 200000 to 200, and give a few play requests. The file starts again
+- [ ] Log size limit: in Tasker, open Voice Tasker Task, temporarily change 200000 to 200, and give a few play requests. The file starts again
       and voicetasker-old.log appears. (Check that the Test File action says Type: Size.) Only one old file is kept: the next time, it is replaced.
       Put 200000 back.
 - [ ] "Restore defaults" puts everything back, but keeps the PC address and voice key. Settings are still there after closing and reopening the app, and after a restart.
@@ -184,7 +191,7 @@ Where something is switched off or mistyped here, say "play ARTIST" to test it.
 - [ ] Wrong capital letter in the voice key (app settings): "The voice key is wrong ..." Put it back.
 - [ ] Wrong PC address in the app settings: "Plex server not reachable ..." Put it back.
 - [ ] Phone muted: no voice, but the music still starts.
-- [ ] Press play on Handle Voice in Tasker directly: an error about %text. That is expected.
+- [ ] Press play on Voice Tasker Task in Tasker directly: an error about %text. That is expected.
 
 ## 9. When things are down
 
@@ -221,17 +228,18 @@ Set up while parked: Playback controls on "Always on the phone", the app's log o
 - [ ] Get in, let the car's Bluetooth connect, unlock the phone once and leave it on the home screen.
 - [ ] "Hey Google, open Voice Tasker" opens it with no unlock request. If Gemini refuses, look (parked) and write down: home screen
       or lock screen? Is the unlock icon on the lock screen? How long since you last unlocked it? (Extend Unlock ends after 4 hours.)
-- [ ] Beep, command and reply are all audible on the car's Bluetooth.
+- [ ] Beep, command and reply are all audible on the car's Bluetooth. Is the listening sound loud enough, not too loud, and easy to tell from Google's?
+- [ ] Open it twice in a row. No old message is on the screen when it beeps the second time. If a popup stays, take a screenshot (parked).
 - [ ] play SONG by ARTIST, shuffle ARTIST, play PLAYLIST
 - [ ] pause, resume, next, previous, louder, quieter, volume 40
 - [ ] Open it by accident, then say "quit" after the beep.
-- [ ] The volume does not jump before the beep. If it does, write down what you said to Gemini and what happened next.
+- [ ] Say ten commands as soon as the listening sound ends. How often does it miss the first word, or say "Try again."?
 - [ ] The same commands at road speed. The app's log shows afterwards what it heard for each one.
 - [ ] After about 30 minutes, "Hey Google, open Voice Tasker" still opens it without an unlock request.
 
 ## 12. The PC side
 
-- [ ] install_server.ps1 on a PC (or after deleting the "Plex Voice" scheduled task): it finishes, prints the voice key and
+- [ ] install_server.ps1 on a PC (or after deleting the "Voice Tasker Server" scheduled task): it finishes, prints the voice key and
       address, and the server answers.
 - [ ] restart_server.ps1 after changing something: the server log shows a fresh start with the version.
 - [ ] Only if you use the optional BIND_ADDRESS setting ("Who can connect" in SERVER.md); otherwise skip this and the next one. After setting
@@ -248,8 +256,9 @@ Set up while parked: Playback controls on "Always on the phone", the app's log o
 - [ ] Install a newer build over the old one: no uninstall needed, the PC address and voice key are still there, and Tasker still
       works. (Uninstalling first erases the address and key.)
 - [ ] After a fresh install, enter the PC address and key and tap Save. Playback controls shows "Always on the phone".
-- [ ] Copy server\plex_voice.py from this project to C:\PlexVoice and run restart_server.ps1: the server log shows the new version.
-- [ ] Import tasker/Handle_Voice_Profile.prf.xml on a phone that has not used the project; a command works
+- [ ] Follow "Updating" in INSTALL.md: the server log and the app's log show the new version, and your aliases still work.
+- [ ] After updating from 1.10 or earlier: Task Scheduler has "Voice Tasker Server" and no "Plex Voice", and it starts by itself after a restart.
+- [ ] Import tasker/Voice_Tasker_Profile.prf.xml on a phone that has not used the project; a command works
       without typing anything in Tasker.
 - [ ] Import it on a phone that has the old profile, after deleting the old one: "play ARTIST" adds one line to the server log, not two.
 - [ ] Follow INSTALL.md from the top as if you'd never seen it (better: have someone else try). Write down every unclear step.
@@ -258,4 +267,4 @@ Set up while parked: Playback controls on "Always on the phone", the app's log o
 
 ## Problems found
 
-(What failed, what you saw, the exact message or number, and the matching lines from the app's log and plex_voice.log.)
+(What failed, what you saw, the exact message or number, and the matching lines from the app's log and voicetasker_server.log.)

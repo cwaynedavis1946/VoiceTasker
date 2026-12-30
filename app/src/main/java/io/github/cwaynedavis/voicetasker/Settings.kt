@@ -33,6 +33,15 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(K_HEARD, true)
         set(value) = prefs.edit().putBoolean(K_HEARD, value).apply()
 
+    /** Which sound means "listening" (SOUND_...), and how loud it is (LOUDNESS_...). */
+    var sound: Int
+        get() = prefs.getInt(K_SOUND, SOUND_DING).coerceIn(SOUND_DING, SOUND_KNOCK)
+        set(value) = prefs.edit().putInt(K_SOUND, value).apply()
+
+    var loudness: Int
+        get() = prefs.getInt(K_LOUDNESS, LOUDNESS_MEDIUM).coerceIn(LOUDNESS_SOFT, LOUDNESS_LOUD)
+        set(value) = prefs.edit().putInt(K_LOUDNESS, value).apply()
+
     // ---- the Plex server, sent to Tasker with each command. Empty = not sent. ----
 
     /** The PC's Tailscale address or name, without http:// or the port. */
@@ -66,11 +75,22 @@ class Settings(context: Context) {
         const val CONTROL_PHONE = 1
         const val CONTROL_PC = 2
 
+        const val SOUND_DING = 0
+        const val SOUND_TWO = 1
+        const val SOUND_LOW = 2
+        const val SOUND_KNOCK = 3
+
+        const val LOUDNESS_SOFT = 0
+        const val LOUDNESS_MEDIUM = 1
+        const val LOUDNESS_LOUD = 2
+
         private const val K_SILENCE = "silence_tenths"
         private const val K_CONTROL = "control_mode"
         private const val K_DUCK = "duck_music"
         private const val K_SPEAK = "speak"
         private const val K_HEARD = "show_heard"
+        private const val K_SOUND = "sound"
+        private const val K_LOUDNESS = "loudness"
         private const val K_ADDRESS = "server_address"
         private const val K_KEY = "server_key"
         private const val K_LOG = "test_log"

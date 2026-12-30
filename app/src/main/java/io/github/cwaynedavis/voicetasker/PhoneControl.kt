@@ -15,7 +15,7 @@ data class Control(val action: Action, val level: Int = 0) {
 
 /**
  * Works out whether the spoken words are a playback control. The wordings are the same as in
- * server/plex_voice.py (_CONTROLS), so a command means the same thing wherever it is done.
+ * server/voicetasker_server.py (_CONTROLS), so a command means the same thing wherever it is done.
  * If you change one, change the other.
  */
 object ControlParser {
@@ -78,14 +78,57 @@ object ControlParser {
         "sixty" to 60, "seventy" to 70, "eighty" to 80, "ninety" to 90
     )
 
+    /** What kind of request it is. The rules are the same as in interpret() in server/voicetasker_server.py. */
+    enum class Kind { CONTROL, PLAY, HELP, PLAY_WHAT, VOLUME_WHAT, UNKNOWN }
+
+    private val HELP = Regex(
+        "(?:list|help|show)(?: (?:my |the )?(?:commands?|cmds?))?|commands?|" +
+            "(?:this|these|look|last|least|lists) (?:commands?|cmds?)|" +       // "list commands", misheard
+            "what can i (?:say|do)|what can you do|how do i use this"
+    )
+    private val MISHEARD_PLAY = Regex("^(?:press|played|plays|playing) (?=\\S)")
+    private val PLAY_VERB = Regex("^(?:play|put on|listen to|hear|turn on|throw on|start|shuffle)(?: |$)")
+    private val SHUFFLE = Regex("(?:^| )shuffle(?= |$)")
+    private val PLAY_AFTER = Regex("^(?:me )?(?:some )?(?:(?:music|songs?|tunes) (?:by|from) )?")
+
+    fun kindOf(spoken: String): Kind {
+        val t = tidy(spoken, "[^\\p{L}\\p{N} ]").replace(MISHEARD_PLAY, "play ")
+        return when {
+            HELP.matches(t) -> Kind.HELP
+            parse(t) != null -> Kind.CONTROL
+            t == "volume" || t == "the volume" -> Kind.VOLUME_WHAT
+            PLAY_VERB.containsMatchIn(t) || SHUFFLE.containsMatchIn(t) -> {
+                val name = t.replace(PLAY_VERB, "").replace(SHUFFLE, "").trim().replace(PLAY_AFTER, "")
+                if (name.isBlank()) Kind.PLAY_WHAT else Kind.PLAY
+            }
+            else -> Kind.UNKNOWN
+        }
+    }
+
+    /** Lower case, without punctuation and polite filler ("hey google", "can you ... please"). */
+    private fun tidy(spoken: String, drop: String): String = spoken.lowercase()
+        .replace("%", " percent")
+        .replace(Regex("['\u2019]"), "")
+        .replace(Regex(drop), " ")
+        .replace(Regex("\\s+"), " ").trim()
+        .replace(LEAD, "").replace(TRAIL, "").trim()
+
+    /**
+     * Small repairs to what was heard: a control said twice ("quieter quieter") counts once, and "playlist jazz"
+     * has lost its "play".
+     */
+    fun repair(spoken: String): String {
+        val once = Regex("^(.+?)(?: \\1)+$").matchEntire(spoken.trim().lowercase())?.groupValues?.get(1)
+        return when {
+            once != null && parse(once) != null -> once
+            Regex("^playlist \\S.*", RegexOption.IGNORE_CASE).matches(spoken.trim()) -> "play " + spoken.trim()
+            else -> spoken
+        }
+    }
+
     /** The control that was asked for, or null when the words are something else (such as a play request). */
     fun parse(spoken: String): Control? {
-        var t = spoken.lowercase()
-            .replace("%", " percent")
-            .replace(Regex("['\u2019]"), "")
-            .replace(Regex("[^a-z0-9 ]"), " ")
-            .replace(Regex("\\s+"), " ").trim()
-        t = t.replace(LEAD, "").replace(TRAIL, "").trim()
+        var t = tidy(spoken, "[^a-z0-9 ]")
         if ("volume" in t) t = numberize(t)
 
         CONTROLS.firstOrNull { it.second.matches(t) }?.let { return Control(it.first) }

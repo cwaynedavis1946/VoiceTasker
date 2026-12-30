@@ -1,4 +1,4 @@
-# Server reference (server/plex_voice.py)
+# Server reference (server/voicetasker_server.py)
 
 A small Flask program that understands what you said and either hands the phone a Plexamp link to open or
 controls Plexamp directly. It runs on the PC that can reach your Plex server, and phones use it over Tailscale.
@@ -6,12 +6,12 @@ controls Plexamp directly. It runs on the PC that can reach your Plex server, an
 ## Install and update
 
 **First time:** follow INSTALL.md, Part 2. It uses install_server.ps1, which checks Python, installs the libraries, saves your settings,
-creates the "Plex Voice" scheduled task and the firewall rule, and starts the server. Run it again any time to change a setting; press
+creates the "Voice Tasker Server" scheduled task and the firewall rule, and starts the server. Run it again any time to change a setting; press
 Enter at each question you do not want to change. It has not been tested on every Windows setup, so read it first if you prefer.
 
-**Restart, or after replacing plex_voice.py:**
+**Restart, or after replacing voicetasker_server.py:**
 
-    cd C:\PlexVoice
+    cd C:\VoiceTaskerServer
     powershell -ExecutionPolicy Bypass -File .\restart_server.ps1
 
 That stops any old copy still answering (the cause of "my change has no effect"), starts the server again, waits until it answers
@@ -19,7 +19,7 @@ That stops any old copy still answering (the cause of "my change has no effect")
 
 **Install by hand,** without the script:
 
-1. In PowerShell, in the folder that holds plex_voice.py: `py -m pip install -r requirements.txt`
+1. In PowerShell, in the folder that holds voicetasker_server.py: `py -m pip install -r requirements.txt`
 2. Make up a voice key: `py -c "import secrets; print(secrets.token_urlsafe(24))"`
 3. Save your settings (INSTALL.md says how to find the Plex token):
 
@@ -27,31 +27,37 @@ That stops any old copy still answering (the cause of "my change has no effect")
        setx VOICE_KEY "your-voice-key"
 
    Also `setx PLEX_MUSIC "Your Library Name"` if your library is not called Music, and BIND_ADDRESS if you want it (see below).
-4. Start it: `py plex_voice.py`. Wait for "plex_voice 1.x listening on ...". Close it with Ctrl+C when you have tested it.
+4. Start it: `py voicetasker_server.py`. Wait for "voicetasker_server 1.x listening on ...". Close it with Ctrl+C when you have tested it.
 5. Make it start automatically (next section), and add the firewall rule in TROUBLESHOOTING.md if the phone cannot connect.
 
 ## Start automatically (Windows Task Scheduler)
 
-install_server.ps1 already does this: it creates a task called "Plex Voice" that starts the server, with no window, when you
-sign in to Windows. If a task that starts plex_voice.py already exists, it keeps that one. Windows asks for
-permission to create it. To make the task yourself:
+install_server.ps1 already does this: it creates a task called "Voice Tasker Server" that starts the server, with no window, when you
+sign in to Windows. If a task that starts voicetasker_server.py already exists, it keeps that one. Windows asks for
+permission to create it.
+
+**To start it with the PC, before anyone signs in** (useful if Windows restarts by itself while you are out), run start_at_boot.ps1 in the
+server's folder: `powershell -ExecutionPolicy Bypass -File .\start_at_boot.ps1`. It asks for your Windows password, which Windows needs for this.
+If you change that password later, run it again.
+
+To make the task yourself:
 
 1. Press the Windows key, type **Task Scheduler** and open it. Choose **Create Task** (not "Create Basic Task").
-2. **General** tab: Name `Plex Voice` (any name works; restart_server.ps1 finds the task by what it runs).
+2. **General** tab: Name `Voice Tasker Server` (any name works; restart_server.ps1 finds the task by what it runs).
 3. **Triggers** tab: **New**, Begin the task **At log on**, **Specific user** (you), **OK**.
 4. **Actions** tab: **New**, **Start a program**, then
    - Program/script: the full path of pythonw.exe. To find it, run
      `py -c "import sys; print(sys.executable.replace('python.exe', 'pythonw.exe'))"`
-   - Add arguments: `plex_voice.py`
-   - Start in: the folder that holds it, such as `C:\plexvoice` (no quotes)
+   - Add arguments: `voicetasker_server.py`
+   - Start in: the folder that holds it, such as `C:\VoiceTaskerServer` (no quotes)
 5. **Settings** tab: untick **Stop the task if it runs longer than**. Click **OK**.
-6. Right-click the task, choose **Run**, and look in plex_voice.log for "plex_voice 1.x listening on ...".
+6. Right-click the task, choose **Run**, and look in voicetasker_server.log for "voicetasker_server 1.x listening on ...".
 
 "At log on" means that after a restart nothing answers until you sign in to Windows. If the PC must work without anyone
 signing in, choose the trigger **At startup** instead and, on the General tab, **Run whether user is logged on or not**
 (Windows asks for your password). That variation has not been tested with this project.
 
-Have only one task that starts plex_voice.py. If you made one earlier under another name, disable or delete it.
+Have only one task that starts voicetasker_server.py. If you made one earlier under another name, disable or delete it.
 
 ## Who can connect (BIND_ADDRESS, optional)
 
@@ -98,7 +104,7 @@ All routes need ?key=YOUR_VOICE_KEY. Replies are plain text; the HTTP status say
 | FUZZY_CUTOFF | no | 0 to 1. How close a misheard word must be to a word in your library. Default 0.8; higher is stricter. |
 | PORT | no | Default 5055. |
 | SHUFFLE_PLAYLIST | no | Default 0: the server asks Plexamp to shuffle. Set 1 if Plexamp ignores that: the server then puts up to 300 songs in random order in a Plex playlist called "Voice Shuffle", which it replaces at every shuffle request, and plays that. |
-| REQUIRE_PLAY | no | Default 1: text that is not a command is refused. Set 0 to treat other text as a name to play (just "radiohead"). |
+| REQUIRE_PLAY | no | Default 1: text that is not a command is refused. Set 0 to treat other text as a name to play (just "radiohead"). Since version 1.12 the app checks this first and does not send such text, so it only matters for other programs that use the server. |
 
 Set a variable with `setx NAME "value"` in PowerShell, then run restart_server.ps1. On Windows the server reads the saved value
 directly, so it does not matter which window you use.
@@ -108,7 +114,8 @@ directly, so it does not matter which window you use.
 1. Polite filler is ignored: "hey google", "please", "can you", "I want to hear", "for me", "thanks".
 2. If it is a control (pause, resume, stop, next, previous, start over, louder, quieter, volume), it is done and the sentence is spoken.
    The full list of wordings is in COMMANDS.md.
-3. If it is "list commands" or "help", the command list is spoken.
+3. If it is "list commands" or "help", the command list is spoken. (Since version 1.12 the app answers this itself, and also words that are
+   not a command, so that it can listen again.)
 4. Otherwise it must be a play request ("play", "put on", "listen to", "hear", "start", "shuffle").
 5. "X by Y": it finds artist Y first (exact, a Plex search, then a close match), then looks only inside that artist's albums
    and songs. An album beats a song with the same name. Titles that contain "by" work ("stand by me by ben e king").
@@ -145,7 +152,7 @@ timeout of 20 seconds covers that.
 
 ## Logs
 
-plex_voice.log is next to the script. Every request is logged with the words that were heard and what was done, which is the
+voicetasker_server.log is next to the script. Every request is logged with the words that were heard and what was done, which is the
 quickest way to see why something did not play. The log shows the version at start-up. "Library cached" is logged at
 start-up and when the number of artists, albums or playlists changes.
 

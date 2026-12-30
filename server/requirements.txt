@@ -1,2 +1,5 @@
+# requirements.txt, for Voice Tasker Server 1.12
+# Only the Python libraries the server needs on the PC; install_server.ps1 installs them.
+# The apps you need (Tasker, Plexamp and Tailscale on the phone, and so on) are listed in docs/INSTALL.md.
 plexapi
 flask

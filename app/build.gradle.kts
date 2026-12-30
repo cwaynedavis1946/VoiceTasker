@@ -22,8 +22,8 @@ android {
         applicationId = "io.github.cwaynedavis.voicetasker"
         minSdk = 24
         targetSdk = 34
-        versionCode = 11
-        versionName = "1.10"
+        versionCode = 19
+        versionName = "1.12.6"
         buildConfigField("String", "TASKER_TOKEN", "\"$taskerToken\"")
     }
 

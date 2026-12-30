@@ -1,6 +1,7 @@
 # Installation guide
 
-Do the parts in order, from top to bottom. Allow about 45 minutes. To remove an earlier installation first, see UNINSTALL.md.
+Do the parts in order, from top to bottom. Allow about 45 minutes. Already have it? See "Updating" at the end. To remove an
+earlier installation first, see UNINSTALL.md.
 
 Where a step gives a command, open **PowerShell** (press the Windows key, type `powershell`, press Enter), paste the command and
 press Enter.
@@ -23,7 +24,7 @@ Another VPN can get in the way. Android runs only one VPN at a time, and one on 
 
 ## Part 2: Set up the server on the PC
 
-1. Make a folder `C:\PlexVoice` and copy everything from `C:\code\VoiceTasker\server` into it.
+1. Make a folder `C:\VoiceTaskerServer` and copy everything from `C:\code\VoiceTasker\server` into it.
 2. Get your **Plex token**: sign in to Plex Web (https://app.plex.tv), open any album or song in your library, choose
    **... > Get Info > View XML**, and copy the value after `X-Plex-Token=` at the end of the page's **address** (it is not in the page itself). It can be different
    each time you sign in; an older one normally keeps working until you sign that session out. It is a password for your
@@ -31,7 +32,7 @@ Another VPN can get in the way. Android runs only one VPN at a time, and one on 
 3. Run the install script. Use an ordinary PowerShell window, not "Run as administrator":
 
    ```
-   cd C:\PlexVoice
+   cd C:\VoiceTaskerServer
    powershell -ExecutionPolicy Bypass -File .\install_server.ps1
    ```
 
@@ -45,7 +46,7 @@ Another VPN can get in the way. Android runs only one VPN at a time, and one on 
    | Name of your Plex music library | Press Enter if it is called Music. Otherwise type its name. |
 
    If you ran it before, it offers your saved answers; press Enter to keep each one.
-5. Windows asks for permission once. Choose **Yes**. This creates the scheduled task "Plex Voice", which starts the server
+5. Windows asks for permission once. Choose **Yes**. This creates the scheduled task "Voice Tasker Server", which starts the server
    whenever you sign in to Windows, and a firewall rule that lets in only your Tailscale devices.
 6. Wait for **"The server is RUNNING"**. It reads your whole music library first, which can take a minute or two.
 7. Write down the two values it prints at the end: **your PC's Tailscale address** and the **voice key**.
@@ -88,7 +89,7 @@ Choose A or B. B always works.
 
 ## Part 4: Set up Tasker
 
-1. Copy `C:\code\VoiceTasker\tasker\Handle_Voice_Profile.prf.xml` to the phone, for example into its Download folder by USB.
+1. Copy `C:\code\VoiceTasker\tasker\Voice_Tasker_Profile.prf.xml` to the phone, for example into its Download folder by USB.
 2. Import it: TASKER.md, Option A. There is nothing to type in Tasker.
 3. In Android's Settings > Apps > Tasker > Battery (or App battery usage), choose **Unrestricted**. Otherwise Android may stop
    Tasker from hearing the app.
@@ -105,7 +106,7 @@ Choose A or B. B always works.
 
    ```
    setx PLAYER_URL "http://100.x.y.z:32500"
-   cd C:\PlexVoice
+   cd C:\VoiceTaskerServer
    powershell -ExecutionPolicy Bypass -File .\restart_server.ps1
    ```
 
@@ -115,3 +116,23 @@ Choose A or B. B always works.
 
 If something fails, see TROUBLESHOOTING.md. For using it from a locked phone or in the car, see LOCK-SCREEN.md. A longer list of
 tests is in TESTING.md.
+
+## Updating
+
+Since 1.11 the app and the server share the first two parts of the version number: app 1.12.6 goes with server 1.12. If only the last part
+is new, only the app changed, and you can skip steps 2 and 3.
+
+**From 1.11 or later**
+1. App: press **Run** in Android Studio, or install the new APK. Do not uninstall first; that erases the PC address and voice key.
+2. Server: copy everything from `C:\code\VoiceTasker\server` into `C:\VoiceTaskerServer`, then run restart_server.ps1 there. Your
+   aliases.json is not replaced.
+3. Tasker: import the profile again only if the release notes say so.
+
+**From 1.10 or earlier.** The server was then called plex_voice.py, usually in `C:\PlexVoice`.
+1. Update the app, as above.
+2. Do step 1 of Part 2, then run install_server.ps1 as in step 3, and press Enter at each question to keep your answers. It copies your
+   aliases.json, creates a new scheduled task that starts when the old one did, and removes the old task and firewall rule.
+   If the old task had a Windows password saved with it, the new one runs only while you are signed in; see "Start automatically" in SERVER.md
+   to change that.
+3. In Tasker, delete **Handle Voice Profile** and the **Handle Voice** task, then do Part 4. If you skip the deleting, every command happens twice.
+4. When it has worked for a while, delete `C:\PlexVoice`.

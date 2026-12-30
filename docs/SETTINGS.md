@@ -34,9 +34,12 @@ Version 1.8 started with Automatic. A choice already saved on your phone is kept
 | Setting | What it does | Default |
 |---|---|---|
 | Playback controls | Who does pause, next, volume and so on. See above. | Always on the phone |
+| Sound when it starts listening | Ding, two soft notes, a low note or a short tap. Tap one to hear it. The closing sound is the same kind, but lower (two soft notes: falling). | Ding |
+| How loud the sound is | Soft, medium or loud. It also follows the media volume, so choose it with the volume where you usually have it. | Medium |
 | How long to wait after you stop talking (seconds) | Meant to let you pause in the middle of a sentence. Android treats it as a hint, and many phones ignore it. 1 to 5. | 2.0 |
-| Lower the music while listening | Asks other apps to lower their volume while the app listens. Plexamp on a Pixel 10 pauses instead, with this on or off, because Android gives the microphone priority. | on |
+| Pause the music while listening | Keeps the music paused until the app is finished, so that it can hear you. With this off, music can come back between two tries. | on |
 | Speak messages and replies | "Try again.", "Paused" and other things the app says itself. When off, they are shown on the screen. Replies from the PC are spoken by Tasker and are not affected. | on |
+| Change the voice (button) | Opens the phone's own text-to-speech settings: tap the gear next to the engine, then **Install voice data**, then your language, and tap a voice to hear and choose it. (On a Pixel 10; other phones may differ.) **Amplify speech volume** on the same screen makes the replies louder. The app and Tasker both use that voice. Gemini's voices are its own, and other apps cannot use them. | |
 | Show what it heard | A short message with the words it recognized. Useful for testing, and for seeing why something went wrong. | on |
 | Your PC's Tailscale address | Where the phone finds the PC, such as `100.x.y.z`. "http://" and the port are removed if you type them. Leave empty if you do not use the Plex server. | empty |
 | Voice key | The same text as VOICE_KEY on the PC. Hidden unless you turn on "Show the voice key". | empty |

@@ -6,9 +6,9 @@
 <flags>8</flags>
 <id>6</id>
 <mid0>5</mid0>
-<nme>Handle Voice Profile</nme>
+<nme>Voice Tasker Profile</nme>
 <Event sr="con0" ve="2">
-<cname>Handle Voice Profile</cname>
+<cname>Voice Tasker Profile</cname>
 <code>599</code>
 <Str sr="arg0" ve="3">io.github.cwaynedavis.voicetasker.VOICE_COMMAND</Str>
 <Int sr="arg1" val="0" />
@@ -21,7 +21,7 @@
 <cdate>1797631459250</cdate>
 <edate>1797739422556</edate>
 <id>5</id>
-<nme>Handle Voice</nme>
+<nme>Voice Tasker Task</nme>
 <pri>6</pri>
 <Action sr="act0" ve="7">
 <code>596</code>

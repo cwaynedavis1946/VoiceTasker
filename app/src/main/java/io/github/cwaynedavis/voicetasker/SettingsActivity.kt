@@ -27,6 +27,8 @@ class SettingsActivity : Activity() {
     private lateinit var silenceField: EditText
     private lateinit var controlChoice: RadioGroup
     private var controlShown = Settings.CONTROL_PHONE
+    private lateinit var soundChoice: RadioGroup
+    private lateinit var loudnessChoice: RadioGroup
     private lateinit var duckSwitch: Switch
     private lateinit var speakSwitch: Switch
     private lateinit var heardSwitch: Switch
@@ -49,14 +51,34 @@ class SettingsActivity : Activity() {
         column.addView(button(R.string.btn_help) { startActivity(Intent(this, HelpActivity::class.java)) })
 
         controlChoice = choice(
-            column, R.string.set_control,
+            column, CONTROL_ID, R.string.set_control,
             Settings.CONTROL_PHONE to R.string.control_phone,
             Settings.CONTROL_AUTO to R.string.control_auto,
             Settings.CONTROL_PC to R.string.control_pc
         )
+        soundChoice = choice(
+            column, SOUND_ID, R.string.set_sound,
+            Settings.SOUND_DING to R.string.sound_ding,
+            Settings.SOUND_TWO to R.string.sound_two,
+            Settings.SOUND_LOW to R.string.sound_low,
+            Settings.SOUND_KNOCK to R.string.sound_knock
+        )
+        loudnessChoice = choice(
+            column, LOUDNESS_ID, R.string.set_loudness,
+            Settings.LOUDNESS_SOFT to R.string.loudness_soft,
+            Settings.LOUDNESS_MEDIUM to R.string.loudness_medium,
+            Settings.LOUDNESS_LOUD to R.string.loudness_loud
+        )
+        // On a tap, not on a change, so that the one already chosen can be heard too.
+        for (group in listOf(soundChoice, loudnessChoice)) {
+            for (i in 0 until group.childCount) group.getChildAt(i).setOnClickListener { playChosen() }
+        }
+        column.addView(button(R.string.btn_play_sound) { playChosen() })
         silenceField = numberField(column, R.string.set_silence, "2.0")
         duckSwitch = switchRow(column, R.string.set_duck)
         speakSwitch = switchRow(column, R.string.set_speak)
+        column.addView(button(R.string.btn_voice) { openVoiceSettings() })
+        column.addView(text(R.string.voice_intro, 16f))
         heardSwitch = switchRow(column, R.string.set_heard)
 
         column.addView(text(R.string.server_heading, 20f))
@@ -91,6 +113,8 @@ class SettingsActivity : Activity() {
     private fun load() {
         silenceField.setText(String.format(java.util.Locale.US, "%.1f", settings.silenceTenths / 10.0))
         showControl()
+        soundChoice.check(SOUND_ID + settings.sound)
+        loudnessChoice.check(LOUDNESS_ID + settings.loudness)
         duckSwitch.isChecked = settings.duckMusic
         speakSwitch.isChecked = settings.speak
         heardSwitch.isChecked = settings.showHeard
@@ -101,15 +125,31 @@ class SettingsActivity : Activity() {
 
     private fun showControl() {
         controlShown = settings.controlMode
-        controlChoice.check(CHOICE_ID + controlShown)
+        controlChoice.check(CONTROL_ID + controlShown)
+    }
+
+    /** Plays the sound that is chosen on the screen. */
+    private fun playChosen() {
+        Sounds.listening(soundChoice.checkedRadioButtonId - SOUND_ID, loudnessChoice.checkedRadioButtonId - LOUDNESS_ID)
+    }
+
+    /** The voice belongs to the phone, not to this app; Tasker speaks with the same one. */
+    private fun openVoiceSettings() {
+        try {
+            startActivity(Intent("com.android.settings.TTS_SETTINGS"))
+        } catch (e: RuntimeException) {      // this phone keeps the screen somewhere else
+            Toast.makeText(this, R.string.voice_not_found, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun save(announce: Boolean) {
         val silence = inRange(silenceField, Settings.MIN_SILENCE / 10.0, Settings.MAX_SILENCE / 10.0)
         settings.silenceTenths = if (silence == null) Settings.DEFAULT_SILENCE else Math.round(silence * 10).toInt()
         // Kept only when it was changed, because the default depends on whether there is a PC address.
-        val control = controlChoice.checkedRadioButtonId - CHOICE_ID
+        val control = controlChoice.checkedRadioButtonId - CONTROL_ID
         if (control != controlShown && control in Settings.CONTROL_AUTO..Settings.CONTROL_PC) settings.controlMode = control
+        settings.sound = soundChoice.checkedRadioButtonId - SOUND_ID
+        settings.loudness = loudnessChoice.checkedRadioButtonId - LOUDNESS_ID
         settings.duckMusic = duckSwitch.isChecked
         settings.speak = speakSwitch.isChecked
         settings.showHeard = heardSwitch.isChecked
@@ -146,13 +186,13 @@ class SettingsActivity : Activity() {
         setOnClickListener { onClick() }
     }
 
-    /** A question with one answer. Each button's id is CHOICE_ID plus the value it stands for. */
-    private fun choice(parent: LinearLayout, label: Int, vararg options: Pair<Int, Int>): RadioGroup {
+    /** A question with one answer. Each button's id is firstId plus the value it stands for. */
+    private fun choice(parent: LinearLayout, firstId: Int, label: Int, vararg options: Pair<Int, Int>): RadioGroup {
         parent.addView(text(label, 18f))
         val group = RadioGroup(this)
         for ((value, name) in options) {
             group.addView(RadioButton(this).apply {
-                id = CHOICE_ID + value
+                id = firstId + value
                 setText(name)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
                 setPadding(paddingLeft, dp(8), 0, dp(8))
@@ -197,5 +237,9 @@ class SettingsActivity : Activity() {
         return row
     }
 
-    private companion object { const val CHOICE_ID = 1000 }
+    private companion object {
+        const val CONTROL_ID = 1000
+        const val SOUND_ID = 1100
+        const val LOUDNESS_ID = 1200
+    }
 }
